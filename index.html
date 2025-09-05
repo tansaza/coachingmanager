@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Coaching File Management</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3b82f6">
+
+<!-- iOS PWA Support -->
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Coaching">
+
+<style>
+:root {
+  --bg: #f9fafb;
+  --card: #ffffff;
+  --accent: #3b82f6;
+  --accent-light: #e0f2fe;
+  --muted: #6b7280;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: #222;
+  margin: 0;
+}
+
+.container {
+  width: 100%;
+  max-width: 1100px;
+  margin: 16px auto;
+  padding: 16px;
+  background: var(--card);
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+  box-sizing: border-box;
+}
+
+h2, h3 {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.client-list, .session-page {
+  background: #f8fafc;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.client {
+  padding: 10px 12px;
+  margin: 8px 0;
+  background: #ffffff;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background 0.2s;
+}
+
+.client:hover {
+  background: #f9fafb;
+}
+
+.client.active {
+  border: 2px solid var(--accent);
+  background: var(--accent-light);
+}
+
+.client-name {
+  flex: 1;
+  font-weight: 500;
+}
+
+.client-actions button {
+  margin-left: 6px;
+  padding: 4px 8px;
+  font-size: 0.85em;
+  border-radius: 6px;
+  cursor: pointer;
+  border: none;
+}
+
+.client-actions button.edit {
+  background: var(--warning);
+  color: #fff;
+}
+
+.client-actions button.delete {
+  background: var(--danger);
+  color: #fff;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+
+input[type=text], input[type=date], textarea {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  font-size: 0.95em;
+}
+
+textarea {
+  min-height: 60px;
+}
+
+button {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+
+button:hover {
+  background: #2563eb;
+}
+
+button.ghost {
+  background: transparent;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+
+button.small {
+  padding: 6px 14px;
+  font-size: 0.8em;
+}
+
+.session {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+}
+
+.step {
+  padding: 12px;
+  background: #f9fafb;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  border: 1px solid #e5e7eb;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.tab {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #e5e7eb;
+  font-weight: 500;
+  position: relative;
+  transition: background 0.2s;
+}
+
+.tab.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.tab:hover {
+  background: #d1d5db;
+}
+
+.tab .delete-session {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  background: transparent;
+  color: var(--danger);
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.session-header {
+  margin-bottom: 14px;
+  padding: 14px;
+  background: var(--accent-light);
+  border-radius: 8px;
+  border: 1px solid #bfdbfe;
+}
+
+.session input[type="date"] {
+  width: auto;
+  min-width: 0;
+  padding: 4px 6px;
+  font-size: 0.95em;
+  display: inline-block;
+}
+
+.slider-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.knowhow-item {
+  margin-top: 8px;
+  padding: 8px;
+  background: #f1f5f9;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.note {
+  color: var(--muted);
+  font-style: italic;
+  padding: 6px;
+  font-size: 0.9em;
+}
+
+/* Handwriting pad */
+.ink-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.ink-wrap {
+  display: none; /* toggled by button */
+  margin-top: 8px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px;
+}
+
+.ink-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.ink-canvas {
+  width: 100%;
+  height: 220px;
+  touch-action: none; /* important for iOS Pencil */
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  display: block;
+}
+
+.ink-preview {
+  max-width: 100%;
+  margin-top: 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+/* Print rules */
+@media print {
+  body {
+    background: #fff !important;
+    color: #000;
+    font-family: 'Inter', sans-serif;
+  }
+  header, .controls, #btnBack, .tabs, .client-list, .ink-wrap, .ink-controls button {
+    display: none !important; /* Hide app controls and pads */
+  }
+  .print-container {
+    margin: 20px;
+  }
+  .print-container h2, 
+  .print-container h3 {
+    color: #111;
+    margin-bottom: 6px;
+  }
+  .print-session {
+    margin-bottom: 20px;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 12px;
+  }
+  textarea, input {
+    border: none !important;
+    background: transparent !important;
+    resize: none !important;
+  }
+}
+
+/* Mobile / Tablet */
+@media (max-width: 1024px) {
+  .container {
+    margin: 8px;
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  body {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  input[type=text], input[type=date], textarea {
+    font-size: 16px; /* avoid iOS zoom */
+  }
+
+  button {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .controls {
+    flex-direction: column;
+    gap: 6px;
+    align-items: stretch;
+  }
+
+  .tabs {
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px;
+  }
+}
+</style>
+</head>
+<body>
+<main class="container">
+
+<!-- Client Page -->
+<section id="clientPage" class="client-list">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+    <h2 style="margin:0">Clients</h2>
+    <div class="meta">Select a client to view sessions</div>
+  </div>
+
+  <div class="controls">
+    <button id="btnExport">Export</button>
+    <button id="btnImport" class="ghost">Import</button>
+    <button id="btnReset" class="ghost" style="margin-left:auto; color:#ef4444;">Reset</button>
+  </div>
+
+  <div id="clientsContainer" style="margin-top:10px"></div>
+  <div style="display:flex; gap:8px; margin-top:10px">
+    <input id="newClientName" type="text" placeholder="New client name" />
+    <button id="btnAddClient" class="small">+ Add Client</button>
+  </div>
+</section>
+
+<!-- Session Page -->
+<section id="sessionPage" class="session-page" style="display:none">
+  <div class="controls" style="display:flex; justify-content:space-between; align-items:center;">
+    <button id="btnBack" class="ghost">Back to Clients</button>
+    <button id="btnPrint" class="ghost">Print</button>
+  </div>
+
+  <!-- Sticky client header -->
+  <div id="sessionHeader" style="position:sticky; top:0; background:#f3fff1; padding:8px 0; z-index:10; margin-top:8px; border-bottom:1px solid #ccc;">
+    <h2 id="sessionClientName" style="margin:0; font-weight:bold;"></h2>
+  </div>
+
+  <div class="session-header">
+    <h3>Overall Session Information</h3>
+
+    <!-- Outcome with handwriting -->
+    <div id="overallOutcome">
+      <strong>Outcome:</strong>
+      <textarea placeholder="Outcome notes"></textarea>
+      <div class="ink-controls">
+        <button class="small" data-ink-toggle>✍️ Handwrite</button>
+        <button class="small ghost" data-ink-clear>🧹 Clear Ink</button>
+        <img class="ink-preview" alt="" style="display:none;" />
+      </div>
+      <div class="ink-wrap">
+        <div class="ink-toolbar">
+          <label>Size <input type="range" min="1" max="12" value="3" data-ink-size /></label>
+          <button class="small" data-ink-pen>Pen</button>
+          <button class="small ghost" data-ink-eraser>Eraser</button>
+          <button class="small" data-ink-save>Save</button>
+          <button class="small ghost" data-ink-hide>Hide</button>
+        </div>
+        <canvas class="ink-canvas"></canvas>
+      </div>
+    </div>
+
+    <div id="overallScaling" style="margin-top:8px;">
+      <strong>Scaling:</strong> 
+      <div class="slider-container">
+        <input type="range" min="0" max="10" value="5">
+        <output>5</output>
+      </div>
+      <textarea placeholder="Scaling explanation"></textarea>
+      <div class="ink-controls">
+        <button class="small" data-ink-toggle>✍️ Handwrite</button>
+        <button class="small ghost" data-ink-clear>🧹 Clear Ink</button>
+        <img class="ink-preview" alt="" style="display:none;" />
+      </div>
+      <div class="ink-wrap">
+        <div class="ink-toolbar">
+          <label>Size <input type="range" min="1" max="12" value="3" data-ink-size /></label>
+          <button class="small" data-ink-pen>Pen</button>
+          <button class="small ghost" data-ink-eraser>Eraser</button>
+          <button class="small" data-ink-save>Save</button>
+          <button class="small ghost" data-ink-hide>Hide</button>
+        </div>
+        <canvas class="ink-canvas"></canvas>
+      </div>
+    </div>
+
+    <div id="overallKnowhow" style="margin-top:8px;"></div>
+  </div>
+
+  <div id="tabs" class="tabs"></div>
+  <div id="sessionsContainer"></div>
+</section>
+
+</main>
+
+<script>
+let data = {};
+let activeClient = null;
+let activeTab = 0;
+
+// Load data
+try{
+  const stored = localStorage.getItem('oskarData');
+  if(stored) data = JSON.parse(stored);
+}catch(e){ console.error('Failed to parse localStorage', e); }
+
+function ensureClient(name){
+  if(!name) return;
+  if(!data[name]) data[name] = {
+    sessions: [normalizeSession({})],
+    overall: {outcome:'', outcomeInk:'', scaling:5, scalingWhy:'', scalingWhyInk:'', knowhow:{}}
+  };
+}
+
+function saveData(){ 
+  try{ localStorage.setItem('oskarData', JSON.stringify(data)); }
+  catch(e){ console.error('Failed to save data', e); alert('Error saving data.'); }
+}
+
+function normalizeSession(s){
+  s = s || {};
+  s.date = s.date || '';
+  s.actions = Array.isArray(s.actions)?s.actions:[];
+  // add ink store on each step note (backward compatible)
+  s.steps = (s.steps || [
+    {name:'Action', note:'', subactions:[]},
+    {name:'Review', note:'', subreviews:[]}
+  ]).map(step => ({ ink: step.ink || '', ...step }));
+  return s;
+}
+
+// =========== Ink Utilities (Apple Pencil / Touch / Mouse) ===========
+function setupInkPad(container, getValue, setValue) {
+  const toggleBtn = container.querySelector('[data-ink-toggle]');
+  const clearBtn  = container.querySelector('[data-ink-clear]');
+  const wrap      = container.nextElementSibling && container.nextElementSibling.classList.contains('ink-wrap')
+                      ? container.nextElementSibling : null;
+  if (!wrap) return;
+  const canvas    = wrap.querySelector('.ink-canvas');
+  const sizeInput = wrap.querySelector('[data-ink-size]');
+  const penBtn    = wrap.querySelector('[data-ink-pen]');
+  const eraserBtn = wrap.querySelector('[data-ink-eraser]');
+  const saveBtn   = wrap.querySelector('[data-ink-save]');
+  const hideBtn   = wrap.querySelector('[data-ink-hide]');
+  const preview   = container.querySelector('.ink-preview');
+
+  // Load existing ink preview
+  const existing = getValue();
+  if (existing) {
+    preview.src = existing;
+    preview.style.display = 'block';
+  }
+
+  // Canvas sizing (handles high-DPI)
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(rect.width * dpr);
+    canvas.height = Math.floor(rect.height * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    // draw existing ink if any
+    if (getValue()) {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+      img.src = getValue();
+    } else {
+      ctx.clearRect(0,0,rect.width,rect.height);
+    }
+  }
+
+  let drawing = false;
+  let erasing = false;
+  let last = {x:0, y:0};
+  const ctx = canvas.getContext('2d');
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  function setStroke() {
+    ctx.globalCompositeOperation = erasing ? 'destination-out' : 'source-over';
+    ctx.lineWidth = Number(sizeInput.value || 3);
+  }
+
+  function posFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    if (e.touches && e.touches.length) {
+      const t = e.touches[0];
+      return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+    }
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function start(e){
+    e.preventDefault();
+    drawing = true;
+    setStroke();
+    last = posFromEvent(e);
+  }
+  function move(e){
+    if(!drawing) return;
+    const p = posFromEvent(e);
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    last = p;
+  }
+  function end(){ drawing = false; }
+
+  // Events
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+
+  canvas.addEventListener('touchstart', start, {passive:false});
+  canvas.addEventListener('touchmove', move, {passive:false});
+  window.addEventListener('touchend', end);
+
+  window.addEventListener('resize', () => { if (wrap.style.display !== 'none') resizeCanvas(); });
+
+  // Buttons
+  toggleBtn?.addEventListener('click', () => {
+    wrap.style.display = wrap.style.display === 'block' ? 'none' : 'block';
+    if (wrap.style.display === 'block') {
+      // ensure visible & sized
+      requestAnimationFrame(resizeCanvas);
+    }
+  });
+
+  hideBtn?.addEventListener('click', () => { wrap.style.display = 'none'; });
+
+  penBtn?.addEventListener('click', () => { erasing = false; setStroke(); });
+  eraserBtn?.addEventListener('click', () => { erasing = true; setStroke(); });
+
+  clearBtn?.addEventListener('click', () => {
+    // clear stored image & preview
+    setValue('');
+    if (preview) { preview.src=''; preview.style.display='none'; }
+  });
+
+  saveBtn?.addEventListener('click', () => {
+    const rect = canvas.getBoundingClientRect();
+    // Export exactly at canvas CSS size for consistent storage
+    // Create temp canvas at CSS size and draw scaled content
+    const out = document.createElement('canvas');
+    out.width = Math.floor(rect.width);
+    out.height = Math.floor(rect.height);
+    const octx = out.getContext('2d');
+    octx.drawImage(canvas, 0, 0, out.width, out.height);
+    const url = out.toDataURL('image/png');
+    setValue(url);
+    if (preview) { preview.src = url; preview.style.display='block'; }
+    wrap.style.display = 'none';
+  });
+
+  // Initial stroke
+  setStroke();
+}
+
+// Render Clients
+function renderClients(){
+  document.getElementById('clientPage').style.display='block';
+  document.getElementById('sessionPage').style.display='none';
+  const clientsContainer = document.getElementById('clientsContainer');
+  clientsContainer.innerHTML='';
+  Object.keys(data).sort().forEach(c=>{
+    const div = document.createElement('div');
+    div.className='client'+(c===activeClient?' active':'');
+    const nameSpan = document.createElement('span');
+    nameSpan.className='client-name';
+    nameSpan.textContent = c;
+    nameSpan.onclick = ()=>{ activeClient=c; activeTab=0; showSessionPage(); };
+    div.appendChild(nameSpan);
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className='client-actions';
+    const editBtn = document.createElement('button');
+    editBtn.className='edit'; editBtn.textContent='✏️';
+    editBtn.onclick = (e)=>{
+      e.stopPropagation();
+      const newName = prompt('Edit client name:', c);
+      if(newName && newName.trim() && newName.trim()!==c){
+        if(data[newName.trim()]){ alert('Client name exists'); return; }
+        data[newName.trim()] = data[c]; delete data[c];
+        if(activeClient===c) activeClient=newName.trim();
+        saveData(); renderClients();
+      }
+    };
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className='delete'; deleteBtn.textContent='🗑️';
+    deleteBtn.onclick = (e)=>{
+      e.stopPropagation();
+      if(confirm(`Delete client "${c}"? This cannot be undone.`)){
+        delete data[c]; if(activeClient===c) activeClient=null;
+        saveData(); renderClients();
+      }
+    };
+    actionsDiv.appendChild(editBtn); actionsDiv.appendChild(deleteBtn); div.appendChild(actionsDiv);
+    clientsContainer.appendChild(div);
+  });
+}
+
+// Show Session Page
+function showSessionPage(){
+  if(!activeClient) return;
+  document.getElementById('clientPage').style.display='none';
+  document.getElementById('sessionPage').style.display='block';
+  document.getElementById('sessionClientName').textContent = `Client: ${activeClient}`;
+  renderOverall(); renderTabs(); renderSession(activeTab);
+}
+
+// Render Overall Info
+function renderOverall(){
+  if(!activeClient || !data[activeClient]) return;
+  const overall = data[activeClient].overall || (data[activeClient].overall = {outcome:'', outcomeInk:'', scaling:5, scalingWhy:'', scalingWhyInk:'', knowhow:{}});
+
+  // ----- Outcome -----
+  const outcomeTA = document.querySelector('#overallOutcome textarea');
+  outcomeTA.value = overall.outcome || '';
+  outcomeTA.oninput = () => { overall.outcome = outcomeTA.value; saveData(); };
+
+  // attach ink to outcome
+  const outcomeCtrl = document.querySelector('#overallOutcome .ink-controls');
+  setupInkPad(outcomeCtrl,
+    () => overall.outcomeInk || '',
+    (val) => { overall.outcomeInk = val; saveData(); }
+  );
+
+  // ----- Scaling -----
+  const scalingInput = document.querySelector('#overallScaling input[type=range]');
+  const scalingOutput = document.querySelector('#overallScaling output');
+  const scalingWhyTA = document.querySelector('#overallScaling textarea');
+
+  scalingInput.value = overall.scaling ?? 5;
+  scalingOutput.textContent = scalingInput.value;
+  scalingWhyTA.value = overall.scalingWhy || '';
+
+  scalingInput.oninput = (e) => {
+    overall.scaling = Number(e.target.value);
+    scalingOutput.textContent = e.target.value;
+    saveData();
+  };
+
+  scalingWhyTA.oninput = () => {
+    overall.scalingWhy = scalingWhyTA.value;
+    saveData();
+  };
+
+  // attach ink to scaling explanation
+  const scaleCtrl = document.querySelector('#overallScaling .ink-controls');
+  setupInkPad(scaleCtrl,
+    () => overall.scalingWhyInk || '',
+    (val) => { overall.scalingWhyInk = val; saveData(); }
+  );
+
+  // ----- Know-How -----
+  const knowhowDiv = document.getElementById('overallKnowhow');
+  knowhowDiv.innerHTML = '<strong>Know-How</strong>';
+
+  const items = ['Resources','Support','Competences'];
+  items.forEach(item=>{
+    const itemDiv = document.createElement('div');
+    itemDiv.className='knowhow-item';
+
+    const label = document.createElement('strong');
+    label.textContent = item;
+    itemDiv.appendChild(label);
+    itemDiv.appendChild(document.createElement('br'));
+
+    const ta = document.createElement('textarea');
+    ta.placeholder = 'Notes';
+    ta.value = (overall.knowhow && overall.knowhow[item]) || '';
+    ta.oninput = ()=>{ 
+      overall.knowhow[item] = ta.value; 
+      saveData(); 
+    };
+
+    itemDiv.appendChild(ta);
+    knowhowDiv.appendChild(itemDiv);
+  });
+}
+
+// Render Tabs
+function renderTabs(){
+  const tabsDiv = document.getElementById('tabs'); 
+  tabsDiv.innerHTML = '';
+  if(!activeClient || !data[activeClient].sessions) return;
+
+  data[activeClient].sessions.forEach((sess, idx) => {
+    const tab = document.createElement('div');
+    tab.className = 'tab' + (activeTab === idx ? ' active' : '');
+    tab.textContent = `Session ${idx+1}`;
+    tab.onclick = () => { activeTab = idx; renderTabs(); renderSession(activeTab); };
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'delete-session';
+    delBtn.textContent = '×';
+    delBtn.onclick = (e) => {
+      e.stopPropagation();
+      if (confirm(`Delete Session ${idx+1}?`)) {
+        data[activeClient].sessions.splice(idx, 1);
+        if (activeTab >= data[activeClient].sessions.length) activeTab = data[activeClient].sessions.length - 1;
+        saveData(); renderTabs(); renderSession(activeTab);
+      }
+    };
+    tab.appendChild(delBtn);
+    tabsDiv.appendChild(tab);
+  });
+
+  const addTab = document.createElement('div');
+  addTab.className = 'tab';
+  addTab.textContent = '+';
+  addTab.onclick = () => {
+    const newSess = normalizeSession({});
+    data[activeClient].sessions.push(newSess);
+    activeTab = data[activeClient].sessions.length - 1;
+    saveData(); renderTabs(); renderSession(activeTab);
+  };
+  tabsDiv.appendChild(addTab);
+}
+
+// Render Session
+function renderSession(idx){
+  const sessionsContainer=document.getElementById('sessionsContainer');
+  sessionsContainer.innerHTML='';
+  if(!activeClient || !data[activeClient].sessions || data[activeClient].sessions.length===0){
+    sessionsContainer.innerHTML='<div class="note">No sessions yet.</div>'; 
+    return;
+  }
+
+  const s = normalizeSession(data[activeClient].sessions[idx]);
+  data[activeClient].sessions[idx] = s; // ensure persisted structure
+  const div=document.createElement('div'); 
+  div.className='session';
+
+  // Date field
+  const dateInput = document.createElement('input');
+  dateInput.type = "date";
+  dateInput.value = s.date || '';
+  dateInput.oninput = () => {
+    s.date = dateInput.value;
+    saveData();
+  };
+
+  const header = document.createElement('div');
+  header.innerHTML = `<strong>Session ${idx+1}</strong> — Date: `;
+  header.appendChild(dateInput);
+  div.appendChild(header);
+
+  // Steps (Action, Review, etc.)
+  s.steps.forEach((step, stepIdx) => {
+    const stepDiv=document.createElement('div'); 
+    stepDiv.className='step';
+
+    const title = document.createElement('strong');
+    title.textContent = step.name;
+    stepDiv.appendChild(title);
+    stepDiv.appendChild(document.createElement('br'));
+
+    const ta = document.createElement('textarea');
+    ta.placeholder = 'Notes';
+    ta.value = step.note || '';
+    ta.oninput = () => {
+      s.steps[stepIdx].note = ta.value;
+      saveData();
+    };
+    stepDiv.appendChild(ta);
+
+    // Ink controls + pad
+    const controls = document.createElement('div');
+    controls.className = 'ink-controls';
+    controls.innerHTML = `
+      <button class="small" data-ink-toggle>✍️ Handwrite</button>
+      <button class="small ghost" data-ink-clear>🧹 Clear Ink</button>
+      <img class="ink-preview" alt="" style="display:none;" />
+    `;
+    stepDiv.appendChild(controls);
+
+    const padWrap = document.createElement('div');
+    padWrap.className = 'ink-wrap';
+    padWrap.innerHTML = `
+      <div class="ink-toolbar">
+        <label>Size <input type="range" min="1" max="12" value="3" data-ink-size /></label>
+        <button class="small" data-ink-pen>Pen</button>
+        <button class="small ghost" data-ink-eraser>Eraser</button>
+        <button class="small" data-ink-save>Save</button>
+        <button class="small ghost" data-ink-hide>Hide</button>
+      </div>
+      <canvas class="ink-canvas"></canvas>
+    `;
+    stepDiv.appendChild(padWrap);
+
+    // Hook ink storage for this step
+    setupInkPad(
+      controls,
+      () => (s.steps[stepIdx].ink || ''),
+      (val) => { s.steps[stepIdx].ink = val; saveData(); }
+    );
+
+    div.appendChild(stepDiv);
+  });
+
+  sessionsContainer.appendChild(div);
+}
+
+// Add Client
+function addClient(){
+  const input = document.getElementById('newClientName'); const name = input.value.trim();
+  if(!name){ alert('Enter client name'); return; }
+  if(data[name]){ alert('Client exists'); return; }
+  ensureClient(name);
+  activeClient = name; activeTab = 0; input.value = '';
+  saveData(); renderClients(); showSessionPage();
+}
+
+// Export JSON
+document.getElementById('btnExport').addEventListener('click', () => {
+  const jsonStr = JSON.stringify(data, null, 2);
+  const blob = new Blob([jsonStr], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'oskarData.json'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Import JSON
+document.getElementById('btnImport').addEventListener('click', () => {
+  const input = document.createElement('input'); input.type = 'file'; input.accept = '.json';
+  input.onchange = e => {
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = evt => {
+      try{
+        const importedData = JSON.parse(evt.target.result);
+        Object.keys(importedData).forEach(client => { data[client] = importedData[client]; });
+        saveData(); renderClients(); alert('Import successful!');
+      }catch(err){ alert('Invalid JSON file'); console.error(err); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (confirm("⚠️ This will erase all saved data. Continue?")) {
+    localStorage.removeItem('oskarData');
+    data = {};
+    activeClient = null;
+    renderClients();
+  }
+});
+
+// Back button
+document.getElementById('btnBack').addEventListener('click', ()=>{ activeClient=null; renderClients(); });
+
+// Initial render
+renderClients();
+document.getElementById('btnAddClient').addEventListener('click', addClient);
+
+// Print Client Data (includes ink images if present)
+document.getElementById('btnPrint').addEventListener('click', () => {
+  if (!activeClient || !data[activeClient]) {
+    alert("No client selected.");
+    return;
+  }
+
+  const clientData = data[activeClient];
+  let printWindow = window.open('', '', 'width=900,height=650');
+  
+  let html = `
+  <html>
+  <head>
+    <title>Client Report - ${activeClient}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      body { font-family: 'Inter', sans-serif; margin: 20px; color:#111; }
+      h1, h2, h3 { color: #1e3a8a; }
+      .section { margin-bottom: 20px; }
+      .session { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+      .step { margin-top: 8px; padding: 8px; background: #f9fafb; border-radius: 6px; }
+      .label { font-weight: 600; display: block; margin-bottom: 4px; }
+      .ink-img { max-width: 100%; margin-top: 6px; border:1px solid #e5e7eb; border-radius:6px; }
+    </style>
+  </head>
+  <body>
+    <div class="print-container">
+      <h1>Client Report</h1>
+      <h2>${activeClient}</h2>
+      
+      <div class="section">
+        <h3>Overall Session Information</h3>
+        <p><span class="label">Outcome:</span> ${clientData.overall?.outcome || '-'}</p>
+        ${clientData.overall?.outcomeInk ? `<img class="ink-img" src="${clientData.overall.outcomeInk}" alt="Outcome handwriting" />` : ''}
+
+        <p><span class="label">Scaling:</span> ${clientData.overall?.scaling ?? '-'} / 10</p>
+        <p><span class="label">Scaling Explanation:</span><br>${clientData.overall?.scalingWhy || '-'}</p>
+        ${clientData.overall?.scalingWhyInk ? `<img class="ink-img" src="${clientData.overall.scalingWhyInk}" alt="Scaling handwriting" />` : ''}
+
+        <h4>Know-How</h4>
+        ${(Object.entries(clientData.overall?.knowhow || {}))
+          .map(([k, v]) => `<p><span class="label">${k}:</span> ${v || '-'}</p>`)
+          .join('')}
+      </div>
+      
+      <div class="section">
+        <h3>Sessions</h3>
+        ${(clientData.sessions || []).map((s, i) => `
+          <div class="session">
+            <h4>Session ${i+1} — Date: ${s.date || '-'}</h4>
+            ${(s.steps || []).map(step => `
+              <div class="step">
+                <span class="label">${step.name}</span>
+                <div>${step.note || '-'}</div>
+                ${step.ink ? `<img class="ink-img" src="${step.ink}" alt="${step.name} handwriting" />` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  </body>
+  </html>
+  `;
+
+  printWindow.document.write(html);
+  printWindow.document.close();
+  printWindow.focus();
+  printWindow.print();
+  printWindow.close();
+});
+
+// Optional: register service worker (safe if sw.js exists at site root)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+
+window.addEventListener("beforeunload", function (e) {
+  e.preventDefault();
+  e.returnValue = "Are you sure you want to leave? Unsaved changes may be lost.";
+});
+</script>
+</body>
+</html>
